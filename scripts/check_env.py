@@ -1,5 +1,8 @@
+"""Перевірка середовища розробки для репозиторію квитків."""
+
 import sys
 from pathlib import Path
+
 if (sys.version_info.major, sys.version_info.minor) < (3, 12):
     print("Помилка: потрібен Python 3.12 або новіший.", file=sys.stderr)
     sys.exit(1)
