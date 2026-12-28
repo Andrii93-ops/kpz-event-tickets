@@ -1,5 +1,6 @@
 """Рахунки навчальної майстерні з ремонту ноутбуків."""
 
+from dataclasses import dataclass, field
 from enum import IntEnum
 
 REPAIR_HOURLY_RATE = 350
@@ -25,18 +26,33 @@ FIXED_SERVICE_PRICES = {
 }
 
 
+@dataclass
+class Client:
+    """Клієнт майстерні."""
+
+    name: str
+    phone: str
+    email: str
+
+
+@dataclass
+class Part:
+    """Деталь для ремонту."""
+
+    name: str
+    price: float
+
+
+@dataclass
 class Order:
     """Замовлення на ремонт."""
 
-    def __init__(self, client, phone, email, kind, hours, parts, urgent, days):
-        self.client = client
-        self.phone = phone
-        self.email = email
-        self.kind = kind
-        self.hours = hours
-        self.parts = parts  # список пар (назва, ціна)
-        self.urgent = urgent
-        self.days = days  # скільки днів готове замовлення чекає на видачу
+    client: Client
+    kind: ServiceKind
+    hours: float = 0
+    parts: list[Part] = field(default_factory=list)
+    is_urgent: bool = False
+    storage_days: int = 0
 
 
 def work_cost(order):
@@ -48,7 +64,7 @@ def work_cost(order):
 
 def parts_cost(order):
     """Рахує вартість деталей з урахуванням знижки."""
-    total = sum(part[1] for part in order.parts)
+    total = sum(part.price for part in order.parts)
     if total > PARTS_DISCOUNT_THRESHOLD:
         total -= total * PARTS_DISCOUNT_RATE
     return total
@@ -56,15 +72,15 @@ def parts_cost(order):
 
 def storage_cost(order):
     """Рахує плату за зберігання готового замовлення."""
-    if order.days > FREE_STORAGE_DAYS:
-        return (order.days - FREE_STORAGE_DAYS) * STORAGE_FEE_PER_DAY
+    if order.storage_days > FREE_STORAGE_DAYS:
+        return (order.storage_days - FREE_STORAGE_DAYS) * STORAGE_FEE_PER_DAY
     return 0
 
 
 def order_total(order):
     """Рахує повну вартість замовлення."""
     subtotal = work_cost(order) + parts_cost(order)
-    if order.urgent:
+    if order.is_urgent:
         subtotal += subtotal * URGENT_MARKUP_RATE
     return subtotal + storage_cost(order)
 
@@ -73,12 +89,12 @@ def invoice(order, mode):
     """Формує рахунок: mode = 1 - текст для клієнта, 2 - рядок журналу."""
     total = order_total(order)
     if mode == 1:
-        text = "Клієнт: " + order.client + ", тел. " + order.phone + "\n"
-        for p in order.parts:
-            text = text + "  " + p[0] + ": " + f"{p[1]:.2f}" + " грн\n"
+        text = "Клієнт: " + order.client.name + ", тел. " + order.client.phone + "\n"
+        for part in order.parts:
+            text = text + "  " + part.name + ": " + f"{part.price:.2f}" + " грн\n"
         text = text + "До сплати: " + f"{total:.2f}" + " грн"
         return text
-    return order.client + ";" + str(int(order.kind)) + ";" + f"{total:.2f}"
+    return order.client.name + ";" + str(int(order.kind)) + ";" + f"{total:.2f}"
 
 
 def monthly_total(orders):
