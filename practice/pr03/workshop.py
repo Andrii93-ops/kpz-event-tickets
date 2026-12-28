@@ -54,40 +54,41 @@ class Order:
     is_urgent: bool = False
     storage_days: int = 0
 
+    def work_cost(self):
+        """Рахує вартість робіт за замовленням."""
+        if self.kind == ServiceKind.REPAIR:
+            return self.hours * REPAIR_HOURLY_RATE
+        return FIXED_SERVICE_PRICES.get(self.kind, 0)
 
-def work_cost(order):
-    """Рахує вартість робіт за замовленням."""
-    if order.kind == ServiceKind.REPAIR:
-        return order.hours * REPAIR_HOURLY_RATE
-    return FIXED_SERVICE_PRICES.get(order.kind, 0)
+    def parts_cost(self):
+        """Рахує вартість деталей з урахуванням знижки."""
+        total = sum(part.price for part in self.parts)
+        if total > PARTS_DISCOUNT_THRESHOLD:
+            total -= total * PARTS_DISCOUNT_RATE
+        return total
 
+    def storage_cost(self):
+        """Рахує плату за зберігання готового замовлення."""
+        if self.storage_days > FREE_STORAGE_DAYS:
+            return (self.storage_days - FREE_STORAGE_DAYS) * STORAGE_FEE_PER_DAY
+        return 0
 
-def parts_cost(order):
-    """Рахує вартість деталей з урахуванням знижки."""
-    total = sum(part.price for part in order.parts)
-    if total > PARTS_DISCOUNT_THRESHOLD:
-        total -= total * PARTS_DISCOUNT_RATE
-    return total
-
-
-def storage_cost(order):
-    """Рахує плату за зберігання готового замовлення."""
-    if order.storage_days > FREE_STORAGE_DAYS:
-        return (order.storage_days - FREE_STORAGE_DAYS) * STORAGE_FEE_PER_DAY
-    return 0
+    def total_cost(self):
+        """Рахує повну вартість замовлення."""
+        subtotal = self.work_cost() + self.parts_cost()
+        if self.is_urgent:
+            subtotal += subtotal * URGENT_MARKUP_RATE
+        return subtotal + self.storage_cost()
 
 
 def order_total(order):
     """Рахує повну вартість замовлення."""
-    subtotal = work_cost(order) + parts_cost(order)
-    if order.is_urgent:
-        subtotal += subtotal * URGENT_MARKUP_RATE
-    return subtotal + storage_cost(order)
+    return order.total_cost()
 
 
 def invoice(order, mode):
     """Формує рахунок: mode = 1 - текст для клієнта, 2 - рядок журналу."""
-    total = order_total(order)
+    total = order.total_cost()
     if mode == 1:
         text = "Клієнт: " + order.client.name + ", тел. " + order.client.phone + "\n"
         for part in order.parts:
@@ -99,4 +100,4 @@ def invoice(order, mode):
 
 def monthly_total(orders):
     """Рахує загальну суму за всіма замовленнями місяця."""
-    return round(sum(order_total(order) for order in orders), ROUND_DIGITS)
+    return round(sum(order.total_cost() for order in orders), ROUND_DIGITS)
