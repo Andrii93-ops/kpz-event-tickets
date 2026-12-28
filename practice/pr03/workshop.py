@@ -86,16 +86,20 @@ def order_total(order):
     return order.total_cost()
 
 
-def invoice(order, mode):
-    """Формує рахунок: mode = 1 - текст для клієнта, 2 - рядок журналу."""
+def client_invoice(order):
+    """Формує текстовий рахунок для клієнта."""
     total = order.total_cost()
-    if mode == 1:
-        text = "Клієнт: " + order.client.name + ", тел. " + order.client.phone + "\n"
-        for part in order.parts:
-            text = text + "  " + part.name + ": " + f"{part.price:.2f}" + " грн\n"
-        text = text + "До сплати: " + f"{total:.2f}" + " грн"
-        return text
-    return order.client.name + ";" + str(int(order.kind)) + ";" + f"{total:.2f}"
+    lines = [f"Клієнт: {order.client.name}, тел. {order.client.phone}"]
+    for part in order.parts:
+        lines.append(f"  {part.name}: {part.price:.2f} грн")
+    lines.append(f"До сплати: {total:.2f} грн")
+    return "\n".join(lines)
+
+
+def journal_line(order):
+    """Формує рядок журналу для замовлення."""
+    total = order.total_cost()
+    return f"{order.client.name};{int(order.kind)};{total:.2f}"
 
 
 def monthly_total(orders):
