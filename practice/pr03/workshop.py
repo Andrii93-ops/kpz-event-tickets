@@ -1,14 +1,28 @@
 """Рахунки навчальної майстерні з ремонту ноутбуків."""
 
-DIAGNOSTICS_PRICE = 200
+from enum import IntEnum
+
 REPAIR_HOURLY_RATE = 350
-CLEANING_PRICE = 300
 PARTS_DISCOUNT_THRESHOLD = 5000
 PARTS_DISCOUNT_RATE = 0.05
 URGENT_MARKUP_RATE = 0.25
 FREE_STORAGE_DAYS = 7
 STORAGE_FEE_PER_DAY = 20
 ROUND_DIGITS = 2
+
+
+class ServiceKind(IntEnum):
+    """Види послуг майстерні."""
+
+    DIAGNOSTICS = 1
+    REPAIR = 2
+    CLEANING = 3
+
+
+FIXED_SERVICE_PRICES = {
+    ServiceKind.DIAGNOSTICS: 200,
+    ServiceKind.CLEANING: 300,
+}
 
 
 class Order:
@@ -18,7 +32,7 @@ class Order:
         self.client = client
         self.phone = phone
         self.email = email
-        self.kind = kind  # 1 - діагностика, 2 - ремонт, 3 - чищення
+        self.kind = kind
         self.hours = hours
         self.parts = parts  # список пар (назва, ціна)
         self.urgent = urgent
@@ -27,13 +41,9 @@ class Order:
 
 def work_cost(order):
     """Рахує вартість робіт за замовленням."""
-    if order.kind == 1:
-        return DIAGNOSTICS_PRICE
-    if order.kind == 2:
+    if order.kind == ServiceKind.REPAIR:
         return order.hours * REPAIR_HOURLY_RATE
-    if order.kind == 3:
-        return CLEANING_PRICE
-    return 0
+    return FIXED_SERVICE_PRICES.get(order.kind, 0)
 
 
 def parts_cost(order):
@@ -68,7 +78,7 @@ def invoice(order, mode):
             text = text + "  " + p[0] + ": " + f"{p[1]:.2f}" + " грн\n"
         text = text + "До сплати: " + f"{total:.2f}" + " грн"
         return text
-    return order.client + ";" + str(order.kind) + ";" + f"{total:.2f}"
+    return order.client + ";" + str(int(order.kind)) + ";" + f"{total:.2f}"
 
 
 def monthly_total(orders):
