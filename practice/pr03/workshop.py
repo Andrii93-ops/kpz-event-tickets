@@ -54,6 +54,10 @@ class Order:
     is_urgent: bool = False
     storage_days: int = 0
 
+    def __post_init__(self) -> None:
+        """Відхиляє невідомий вид послуги винятком ValueError."""
+        self.kind = ServiceKind(self.kind)
+
     def work_cost(self):
         """Рахує вартість робіт за замовленням."""
         if self.kind == ServiceKind.REPAIR:
