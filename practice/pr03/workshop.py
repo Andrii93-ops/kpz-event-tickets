@@ -1,5 +1,15 @@
 """Рахунки навчальної майстерні з ремонту ноутбуків."""
 
+DIAGNOSTICS_PRICE = 200
+REPAIR_HOURLY_RATE = 350
+CLEANING_PRICE = 300
+PARTS_DISCOUNT_THRESHOLD = 5000
+PARTS_DISCOUNT_RATE = 0.05
+URGENT_MARKUP_RATE = 0.25
+FREE_STORAGE_DAYS = 7
+STORAGE_FEE_PER_DAY = 20
+ROUND_DIGITS = 2
+
 
 class Order:
     """Замовлення на ремонт."""
@@ -17,27 +27,22 @@ class Order:
 
 def order_total(order):
     """Рахує повну вартість замовлення."""
-    # рахуємо роботу
     if order.kind == 1:
-        x = 200
+        x = DIAGNOSTICS_PRICE
     elif order.kind == 2:
-        x = order.hours * 350
+        x = order.hours * REPAIR_HOURLY_RATE
     elif order.kind == 3:
-        x = 300
-    # рахуємо деталі
+        x = CLEANING_PRICE
     y = 0
     for p in order.parts:
         y = y + p[1]
-    # знижка на деталі
-    if y > 5000:
-        y = y - y * 0.05
-    # терміновість
+    if y > PARTS_DISCOUNT_THRESHOLD:
+        y = y - y * PARTS_DISCOUNT_RATE
     x = x + y
     if order.urgent:
-        x = x + x * 0.25
-    # зберігання
-    if order.days > 7:
-        x = x + (order.days - 7) * 20
+        x = x + x * URGENT_MARKUP_RATE
+    if order.days > FREE_STORAGE_DAYS:
+        x = x + (order.days - FREE_STORAGE_DAYS) * STORAGE_FEE_PER_DAY
     return x
 
 
@@ -55,4 +60,4 @@ def invoice(order, mode):
 
 def monthly_total(orders):
     """Рахує загальну суму за всіма замовленнями місяця."""
-    return round(sum(order_total(order) for order in orders), 2)
+    return round(sum(order_total(order) for order in orders), ROUND_DIGITS)
