@@ -14,6 +14,7 @@ dependencies = []
 dev = [
     "pytest>=8",
     "ruff>=0.8",
+    "mypy>=1.13",
 ]
 
 [tool.ruff]
@@ -31,17 +32,24 @@ select = [
     "UP",
     "D",
     "C90",
+    "BLE",
 ]
 ignore = ["D107"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
+
 [tool.ruff.lint.mccabe]
 max-complexity = 10
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D"]
 "practice/**/test_*.py" = ["D"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "practice"]
